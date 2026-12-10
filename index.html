@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a2d">
+<title>Wave Lab — 정상파와 중첩</title>
+<style>
+:root{
+  --bg:#0a1221;
+  --card:#121f34;
+  --line:#283950;
+  --text:#e8eef8;
+  --muted:#9dafc6;
+  --blue:#5eb5ff;
+  --purple:#be9aff;
+  --orange:#ffbf69;
+  --red:#ff6e80;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;
+  line-height:1.65;
+}
+button,input,select{font:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+button,select,input[type=number]{
+  min-height:44px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#17283f;
+  color:var(--text);
+}
+button{
+  padding:9px 14px;
+  font-weight:650;
+  touch-action:manipulation;
+}
+button:hover{background:#233c59}
+button.primary{
+  background:#418dd1;
+  border-color:#418dd1;
+  color:white;
+}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:3px solid var(--blue);
+  outline-offset:3px;
+}
+select{padding:7px 10px}
+input[type=range]{
+  width:100%;
+  accent-color:var(--blue);
+  min-width:0;
+  min-height:34px;
+  touch-action:pan-y;
+}
+input[type=number]{
+  width:86px;
+  padding:6px 9px;
+}
+input[type=checkbox]{
+  width:18px;height:18px;
+  accent-color:var(--blue);
+}
+h1,h2,h3,p{margin-top:0}
+h1{
+  font-size:clamp(26px,4vw,38px);
+  line-height:1.25;
+  margin-bottom:8px;
+  letter-spacing:-1px;
+}
+h2{font-size:19px;margin-bottom:12px}
+h3{font-size:16px;margin-bottom:8px}
+p{margin-bottom:12px}
+small,.small{font-size:13px;color:var(--muted)}
+header{
+  max-width:1480px;
+  margin:auto;
+  padding:28px 22px 18px;
+}
+.eyebrow{
+  font-size:12px;
+  letter-spacing:3px;
+  font-weight:800;
+  color:var(--blue);
+  margin-bottom:8px;
+}
+header p{color:var(--muted);margin-bottom:18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{font-size:13px}
+.layout{
+  max-width:1480px;
+  margin:auto;
+  padding:0 22px 24px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 330px;
+  grid-template-areas:
+    "viewer settings"
+    "analysis settings"
+    "point settings";
+  gap:18px;
+  align-items:start;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:18px;
+  min-width:0;
+}
+.viewer{grid-area:viewer}
+.settings{
+  grid-area:settings;
+  display:grid;
+  gap:16px;
+}
+.analysis{grid-area:analysis}
+.point{grid-area:point}
+.row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+}
+.between{justify-content:space-between}
+.check{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:13px;
+}
+#front{flex-shrink:0}
+.canvas-wrap{
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:hidden;
+  margin:12px 0;
+  background:#101c32;
+}
+#waves{
+  display:block;
+  width:100%;
+  height:630px;
+  touch-action:pan-y;
+}
+#history{
+  display:block;
+  width:100%;
+  height:170px;
+  margin-top:12px;
+  background:#101c32;
+  border-radius:10px;
+}
+.controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.controls label{font-size:13px;color:var(--muted)}
+.timeline{display:flex;gap:12px;align-items:center;margin-top:12px}
+#clock{min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.field{display:block;margin-bottom:15px}
+.field>span{
+  display:flex;
+  justify-content:space-between;
+  font-size:14px;
+  margin-bottom:5px;
+}
+.field>div{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 86px;
+  align-items:center;
+  gap:10px;
+}
+.wave-a{border-top:3px solid var(--blue)}
+.wave-b{border-top:3px solid var(--purple)}
+.wave-a h2{color:var(--blue)}
+.wave-b h2{color:var(--purple)}
+#classification{
+  font-size:22px;
+  color:var(--orange);
+  margin-bottom:9px;
+}
+#reason{margin-bottom:12px}
+.notice{
+  padding:12px 14px;
+  border-radius:10px;
+  border:1px solid #3a5271;
+  background:#192d46;
+  font-size:14px;
+}
+.warning{
+  background:#382b1a;
+  border-color:#725631;
+  color:#ffdcaa;
+}
+#modeInfo,#nodeInfo{font-size:14px;color:var(--muted)}
+#metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#metrics>div{
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#101a2d;
+}
+#metrics span,#metrics b{display:block}
+#metrics span{font-size:13px;margin-top:5px}
+#pointValues{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin-top:14px;
+}
+#pointValues span{
+  background:#101a2d;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  font-size:12px;
+  color:var(--muted);
+}
+#pointValues b{
+  display:block;
+  font-size:17px;
+  color:var(--text);
+  margin-top:5px;
+  font-variant-numeric:tabular-nums;
+}
+#error{color:var(--red);font-size:13px;margin:0}
+details>summary{
+  cursor:pointer;
+  min-height:40px;
+  padding:5px 0;
+  font-weight:650;
+  touch-action:manipulation;
+}
+details p{font-size:14px}
+details .body{padding-top:12px}
+.math{
+  overflow-wrap:anywhere;
+  font-family:Cambria,"Times New Roman",serif;
+  background:#0d1728;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:13px 15px;
+  font-size:18px;
+  line-height:1.9;
+}
+.bottom{
+  max-width:1480px;
+  padding:0 22px 26px;
+  margin:auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+}
+#testList{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  font-family:inherit;
+  color:var(--muted);
+}
+footer{
+  max-width:1480px;
+  margin:auto;
+  padding:0 22px 26px;
+  color:var(--muted);
+  font-size:12px;
+}
+.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}
+@media(max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+  .card{padding:15px}
+  #pointValues{grid-template-columns:1fr 1fr}
+}
+@media(max-width:800px){
+  header{padding:22px 14px 16px}
+  .layout{
+    padding:0 14px 20px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"viewer" "settings" "analysis" "point";
+  }
+  .settings{grid-template-columns:1fr 1fr}
+  #error{grid-column:1/-1}
+  .bottom{padding:0 14px 22px;grid-template-columns:1fr}
+  footer{padding-left:14px;padding-right:14px}
+}
+@media(max-width:520px){
+  .settings{grid-template-columns:1fr}
+  #metrics{grid-template-columns:1fr}
+  .controls>button{flex:1}
+  .controls>label{width:100%}
+  .presets button{flex:1 0 28%}
+  .card{padding:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">WAVE LAB</div>
+  <h1>정상파는 어떻게 만들어질까?</h1>
+  <p>두 진행파의 조건을 바꾸고, 각 파동과 중첩 결과를 나란히 비교하세요.</p>
+
+  <div id="presets" class="presets">
+    <button type="button" data-preset="standing">정상파</button>
+    <button type="button" data-preset="amplitude">진폭이 다르면</button>
+    <button type="button" data-preset="lambda">파장이 다르면</button>
+    <button type="button" data-preset="phase">위상이 다르면</button>
+    <button type="button" data-preset="speed">속력이 다르면</button>
+    <button type="button" data-preset="meeting">양쪽에서 만나기</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="viewer card">
+    <div class="row between">
+      <h2 style="margin:0">파동 관찰</h2>
+      <div class="row">
+        <label class="check">
+          <input id="envelope" type="checkbox" checked>
+          포락선
+        </label>
+        <label class="check">
+          <input id="nodes" type="checkbox" checked>
+          마디
+        </label>
+      </div>
+    </div>
+
+    <p class="small" style="margin:9px 0">
+      세 그림은 같은 세로 축척을 사용합니다.
+      그래프를 터치하면 관찰 위치가 바뀝니다.
+    </p>
+
+    <div class="canvas-wrap">
+      <canvas id="waves" aria-label="오른쪽 진행파, 왼쪽 진행파, 중첩 결과">
+        브라우저가 Canvas를 지원하지 않습니다.
+      </canvas>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:#5eb5ff"></i>파동 1</span>
+      <span><i style="background:#be9aff"></i>파동 2</span>
+      <span><i style="background:#ffbf69"></i>중첩 결과</span>
+      <span><i style="background:#ff6e80"></i>마디</span>
+    </div>
+
+    <div class="controls" style="margin-top:15px">
+      <button id="play" type="button" class="primary">▶ 재생</button>
+      <button id="reset" type="button">처음으로</button>
+      <label>
+        재생 속도
+        <select id="speed">
+          <option value="0.1">0.1배</option>
+          <option value="0.25">0.25배</option>
+          <option value="0.5">0.5배</option>
+          <option value="1" selected>1배</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="timeline">
+      <input id="time" type="range" min="0" max="20" step="0.01"
+        value="0" aria-label="관찰 시간">
+      <span id="clock">0 s</span>
+    </div>
+
+    <label class="check" style="margin-top:12px">
+      <input id="front" type="checkbox">
+      발생 위치에서 출발하는 과정 보기
+    </label>
+
+    <p class="small" style="margin:10px 0 0">
+      체크 해제: 두 파동이 이미 전 구간에 존재하는 상태.
+      체크: 각 발생 지점에서 파동이 퍼져 나가는 상태.
+      그림의 좌우 끝에서 반사는 일어나지 않습니다.
+    </p>
+  </section>
+
+  <aside class="settings">
+    <section class="card wave-a">
+      <details open>
+        <summary><span style="color:var(--blue)">파동 1 · 오른쪽 →</span></summary>
+        <div id="inputsa" class="body"></div>
+      </details>
+    </section>
+
+    <section class="card wave-b">
+      <details open>
+        <summary><span style="color:var(--purple)">파동 2 · ← 왼쪽</span></summary>
+        <div id="inputsb" class="body"></div>
+      </details>
+    </section>
+
+    <p id="error" role="alert"></p>
+
+    <section class="card">
+      <h3>입력값 읽는 법</h3>
+      <p class="small">
+        <b>진폭</b>: 평형 위치에서 최대로 벗어나는 거리<br>
+        <b>파장</b>: 같은 모양이 반복되는 공간 간격<br>
+        <b>속력</b>: 파형이 이동하는 빠르기<br>
+        <b>발생·기준 위치</b>: 파동이 출발하거나 위상을 정하는 위치<br>
+        <b>초기 위상</b>: 같은 위치에서도 진동을 어느 상태부터 시작할지 결정
+      </p>
+      <p class="small" style="margin-bottom:0">
+        값을 바꾸면 시간은 0으로 돌아갑니다.
+        파동의 속력과 화면의 재생 배속은 서로 다른 설정입니다.
+      </p>
+    </section>
+  </aside>
+
+  <section class="analysis card">
+    <h2 id="classification"></h2>
+    <p id="reason"></p>
+    <p id="modeInfo" class="notice"></p>
+    <p id="nodeInfo"></p>
+
+    <p id="medium" class="notice warning" hidden>
+      두 파동의 속력이 다릅니다.
+      같은 균일한 이상적인 줄에서는 속력이 줄의 장력과 선밀도로 정해져,
+      두 파동의 속력을 독립적으로 바꿀 수 없습니다.
+      이 설정은 수학적 중첩을 비교하는 모형입니다.
+      실제 현상으로 해석하려면 분산 등 매질의 조건을 추가로 확인해야 합니다.
+    </p>
+
+    <div id="metrics"></div>
+  </section>
+
+  <section class="point card">
+    <h2 id="pointTitle">관찰 위치</h2>
+    <label class="small" for="point">위치를 직접 선택하거나 위의 파동 그림을 터치하세요.</label>
+    <input id="point" type="range" min="0" max="12" step="0.01"
+      value="5.25" aria-label="관찰 위치">
+    <div id="pointValues"></div>
+
+    <h3 style="margin-top:20px">이 위치는 시간에 따라 어떻게 움직일까?</h3>
+    <div class="legend">
+      <span><i style="background:#5eb5ff"></i>파동 1의 변위</span>
+      <span><i style="background:#be9aff"></i>파동 2의 변위</span>
+      <span><i style="background:#ffbf69"></i>합성 변위</span>
+    </div>
+    <canvas id="history" aria-label="선택한 위치의 변위와 시간 그래프"></canvas>
+    <p class="small" style="margin:10px 0 0">
+      현재까지 최대 6초 구간을 표시합니다.
+      가로축은 시간, 세로축은 변위입니다.
+      한 위치의 물질은 위아래로 진동하며 파형을 따라 좌우로 이동하는 것이 아닙니다.
+    </p>
+  </section>
+</main>
+
+<section class="bottom">
+  <article class="card">
+    <details open>
+      <summary>무엇을 관찰하면 좋을까?</summary>
+      <div class="body">
+        <p><b>① 정상파</b><br>
+          재생한 뒤 빨간 마디가 움직이지 않는지 보세요.
+          마디와 마디 사이 부분은 제자리에서 진동합니다.
+        </p>
+        <p><b>② 진폭이 다르면</b><br>
+          원래 마디였던 위치를 선택해 보세요.
+          변위가 한순간 0이 될 수 있어도 계속 0으로 남지는 않습니다.
+        </p>
+        <p><b>③ 파장이 다르면</b><br>
+          속력을 그대로 두고 파장을 바꾸면 진동수도 달라집니다.
+          중첩 무늬와 한 위치의 진동 크기가 시간에 따라 달라질 수 있습니다.
+        </p>
+        <p><b>④ 위상이 다르면</b><br>
+          다른 조건이 같다면 여전히 정상파가 가능합니다.
+          달라지는 것은 주로 마디와 배의 위치입니다.
+        </p>
+        <p><b>⑤ 양쪽에서 만나기</b><br>
+          두 파동이 아직 겹치지 않은 곳에서는 진행파 하나만 보입니다.
+          정상파 조건을 갖춘 두 파동이 겹친 구간을 관찰하세요.
+        </p>
+      </div>
+    </details>
+  </article>
+
+  <article class="card">
+    <details>
+      <summary>공식과 계산 방법</summary>
+      <div class="body">
+        <p><b>파동의 속력</b></p>
+        <div class="math">v = fλ　→　f = v/λ<br>T = 1/f</div>
+        <p>
+          v는 속력(m/s), f는 진동수(Hz),
+          λ는 파장(m), T는 주기(s)입니다.
+          1초 동안 f개의 파장이 이동하므로 v=fλ입니다.
+          이 프로그램에서는 속력과 파장으로 진동수를 계산합니다.
+        </p>
+
+        <p><b>중첩 원리</b></p>
+        <div class="math">y = y₁ + y₂</div>
+        <p>
+          같은 위치·같은 시각에서 두 파동의 변위를
+          부호를 포함해 더합니다.
+          예를 들어 +0.6 m와 −0.2 m가 겹치면 합성 변위는 +0.4 m입니다.
+          진폭을 무조건 더하는 것과는 다릅니다.
+        </p>
+
+        <p><b>진행파를 계산하는 식</b></p>
+        <div class="math">
+          y₁ = A₁ sin[360°{(x−x₀₁)/λ₁ − f₁t} + φ₁]<br>
+          y₂ = A₂ sin[360°{(x−x₀₂)/λ₂ + f₂t} + φ₂]
+        </div>
+        <p>
+          A는 진폭(m), x는 위치(m), x₀는 기준 위치(m),
+          t는 시간(s), φ는 초기 위상(°)입니다.
+          시간 항의 부호 차이로 진행 방향이 달라집니다.
+          식을 몰라도 위의 그림과 값을 비교하며 관찰할 수 있습니다.
+        </p>
+
+        <p><b>표준적인 정상파의 조건</b></p>
+        <p>
+          진폭·파장·진동수가 같은 두 파동이 반대 방향으로 진행할 때,
+          고정된 마디를 갖는 정상파가 만들어집니다.
+          위상이 다르다는 이유만으로 정상파가 불가능한 것은 아닙니다.
+        </p>
+        <div class="math">
+          이웃한 마디 사이 거리 = λ/2<br>
+          마디와 가장 가까운 배 사이 거리 = λ/4<br>
+          배의 최대 진폭 = 2A
+        </div>
+        <p>
+          빨간 점은 모든 시각에 변위가 0으로 유지되는
+          마디를 나타냅니다.
+          모든 파동이 잠시 평평해지는 순간에도
+          모든 위치가 마디가 되는 것은 아닙니다.
+        </p>
+      </div>
+    </details>
+
+    <details>
+      <summary>포락선과 모형의 한계</summary>
+      <div class="body">
+        <p>
+          주황 점선은 합성 진동의 크기를 감싸는 포락선입니다.
+          정상파에서는 고정되어 있고, 진동수가 다르면 시간에 따라 움직일 수 있습니다.
+          진동수가 다른 경우 이 값은 전체 시간에 걸친 고정된 최대 진폭을 뜻하지 않습니다.
+        </p>
+        <p>
+          두 파동을 선형적으로 더하는 모형입니다.
+          줄의 비선형 운동, 감쇠, 매질의 분산 관계, 끝에서의 반사는 계산하지 않습니다.
+          관찰 구간의 끝은 고정단이나 자유단이 아닙니다.
+        </p>
+        <p>
+          발생 과정 모드는 지정한 지점에서 파동을 갑자기 켜는 이상화된 모형입니다.
+          초기 위상을 바꾸면 파동 앞부분에서 불연속적인 시작이 보일 수 있습니다.
+        </p>
+        <p>
+          서로 다른 파장이면서 같은 진동수인 특수 설정에서는
+          고정된 상쇄점이 생길 수도 있습니다.
+          이를 같은 매질의 표준적인 정상파와 무조건 같다고 판단하지 않도록 구분합니다.
+        </p>
+      </div>
+    </details>
+
+    <details>
+      <summary>계산 검사 <span id="testSummary"></span></summary>
+      <div class="body">
+        <button id="test" type="button">다시 검사</button>
+        <pre id="testList"></pre>
+        <p class="small">
+          수식 계산 검사이며 실제 기기의 화면·터치 호환성 검사와는 구분됩니다.
+        </p>
+      </div>
+    </details>
+  </article>
+</section>
+
+<footer>
+  Wave Lab · 외부 서버와 라이브러리 없이 작동합니다.
+  화면의 소수는 반올림하며, 계산에는 반올림 전 값을 사용합니다.
+</footer>
+
+<noscript>JavaScript를 허용해야 시뮬레이션이 작동합니다.</noscript>
+
+<script>
+"use strict";
+
+/* 물리 모형: 화면과 분리하여 계산 및 검증 */
+function makeWaveModel(){
+  const L=12;
+  const TAU=2*Math.PI;
+  const clone=x=>JSON.parse(JSON.stringify(x));
+
+  const defaults={
+    a:{A:0.8,lambda:3,v:3,x0:0,phase:0},
+    b:{A:0.8,lambda:3,v:3,x0:12,phase:0}
+  };
+
+  const near=(x,y)=>Math.abs(x-y)<1e-8;
+
+  function wave(w,d,x,t,front=false){
+    if(t<0)return 0;
+
+    const dist=d*(x-w.x0);
+
+    if(front&&(dist<-1e-8||dist>w.v*t+1e-8)){
+      return 0;
+    }
+
+    return w.A*Math.sin(
+      TAU*(x-w.x0)/w.lambda
+      -d*TAU*w.v*t/w.lambda
+      +w.phase*Math.PI/180
+    );
+  }
+
+  function active(w,d,x,t,front){
+    const z=d*(x-w.x0);
+    return t>=0&&(
+      !front||(z>=-1e-8&&z<=w.v*t+1e-8)
+    );
+  }
+
+  function value(p,x,t,front=false){
+    const y1=wave(p.a,1,x,t,front);
+    const y2=wave(p.b,-1,x,t,front);
+
+    return {y1,y2,sum:y1+y2};
+  }
+
+  function envelope(p,x,t,front=false){
+    const a=active(p.a,1,x,t,front)?p.a.A:0;
+    const b=active(p.b,-1,x,t,front)?p.b.A:0;
+
+    const S=
+      TAU*(x-p.a.x0)/p.a.lambda+
+      TAU*(x-p.b.x0)/p.b.lambda+
+      (p.a.phase+p.b.phase)*Math.PI/180+
+      TAU*(p.b.v/p.b.lambda-p.a.v/p.a.lambda)*t;
+
+    return Math.sqrt(
+      Math.max(0,a*a+b*b-2*a*b*Math.cos(S))
+    );
+  }
+
+  function classify(p){
+    if(p.a.A<1e-8||p.b.A<1e-8)return "single";
+
+    const f=near(
+      p.a.v/p.a.lambda,
+      p.b.v/p.b.lambda
+    );
+    const k=near(p.a.lambda,p.b.lambda);
+    const a=near(p.a.A,p.b.A);
+
+    if(f&&k&&a)return "standing";
+    if(f&&k)return "unequal";
+    if(f)return "fixed";
+    return "changing";
+  }
+
+  function nodes(p){
+    if(classify(p)!=="standing")return [];
+
+    const k1=TAU/p.a.lambda;
+    const k2=TAU/p.b.lambda;
+
+    const offset=
+      k1*p.a.x0+k2*p.b.x0
+      -(p.a.phase+p.b.phase)*Math.PI/180;
+
+    const result=[];
+
+    for(let i=-100;i<=100;i++){
+      const x=(TAU*i+offset)/(k1+k2);
+
+      if(x>=-1e-8&&x<=L+1e-8){
+        result.push(Math.max(0,Math.min(L,x)));
+      }
+    }
+
+    return result;
+  }
+
+  function tests(){
+    const p=clone(defaults);
+    const results=[];
+
+    const check=(name,fn)=>{
+      try{
+        if(!fn())throw Error("예상값 불일치");
+        results.push({name,ok:true});
+      }catch(e){
+        results.push({
+          name,ok:false,error:e.message
+        });
+      }
+    };
+
+    check("오른쪽 진행파의 모양은 오른쪽으로 이동",()=>{
+      return near(
+        wave(p.a,1,1,0.2),
+        wave(p.a,1,1.9,0.5)
+      );
+    });
+
+    check("왼쪽 진행파의 모양은 왼쪽으로 이동",()=>{
+      return near(
+        wave(p.b,-1,10,0.2),
+        wave(p.b,-1,9.1,0.5)
+      );
+    });
+
+    check("중첩: 합성 변위 = 두 변위의 합",()=>{
+      const v=value(p,2.2,0.31);
+      return near(v.sum,v.y1+v.y2);
+    });
+
+    check("정상파의 마디는 시간에 무관하게 변위 0",()=>{
+      return nodes(p).every(x=>
+        [0,0.1,0.37,1.2].every(t=>
+          Math.abs(value(p,x,t).sum)<1e-7
+        )
+      );
+    });
+
+    check("마디 간격은 λ/2",()=>{
+      const ns=nodes(p);
+      return near(ns[1]-ns[0],p.a.lambda/2);
+    });
+
+    check("진폭이 다르면 완전한 마디가 없음",()=>{
+      const q=clone(p);
+      q.b.A=0.5;
+
+      return classify(q)==="unequal"
+        &&near(envelope(q,0,0),0.3);
+    });
+
+    check("같은 속력에서 파장을 바꾸면 진동수도 달라짐",()=>{
+      const q=clone(p);
+      q.b.lambda=4;
+      return classify(q)==="changing";
+    });
+
+    check("위상 차이는 정상파를 막지 않고 마디 위치를 바꿈",()=>{
+      const q=clone(p);
+      q.b.phase=90;
+
+      return classify(q)==="standing"
+        &&nodes(q).every(x=>
+          Math.abs(value(q,x,0.2).sum)<1e-7
+        );
+    });
+
+    check("아직 도달하지 않은 파동은 표시하지 않음",()=>{
+      return near(wave(p.a,1,4,1,true),0)
+        &&!active(p.a,1,4,1,true);
+    });
+
+    check("다른 파장·같은 진동수의 특수 경우 구분",()=>{
+      const q=clone(p);
+      q.b.lambda=2;
+      q.b.v=2;
+      return classify(q)==="fixed";
+    });
+
+    check("포락선은 모든 합성 변위를 감쌈",()=>{
+      for(const l of [2,3,4]){
+        for(const A of [0,0.3,0.8]){
+          for(const v of [2,3,4]){
+            const q=clone(p);
+            q.b.lambda=l;
+            q.b.A=A;
+            q.b.v=v;
+
+            for(let j=0;j<40;j++){
+              const x=j*0.3,t=j*0.07;
+
+              if(
+                Math.abs(value(q,x,t).sum)
+                >envelope(q,x,t)+1e-7
+              ){
+                return false;
+              }
+            }
+          }
+        }
+      }
+      return true;
+    });
+
+    return results;
+  }
+
+  return {
+    L,TAU,defaults,wave,active,
+    value,envelope,classify,nodes,tests
+  };
+}
+
+/* 사용자 화면 */
+function bootWaves(){
+  const M=makeWaveModel();
+  const $=id=>document.getElementById(id);
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const colors=["#5eb5ff","#be9aff","#ffbf69"];
+
+  let p=clone(M.defaults);
+  let t=0,playing=false,last=0;
+  let selected=5.25;
+
+  const f=x=>
+    Math.abs(x)<1e-8
+      ?"0"
+      :String(Number(x.toFixed(3)));
+
+  const config=[
+    ["A","진폭",0,1.5,0.05,"m"],
+    ["lambda","파장",0.5,8,0.1,"m"],
+    ["v","파동 속력",0.2,6,0.1,"m/s"],
+    ["x0","발생·기준 위치",0,12,0.1,"m"],
+    ["phase","초기 위상",0,360,5,"°"]
+  ];
+
+  function controls(){
+    for(const id of ["a","b"]){
+      $("inputs"+id).innerHTML=config.map(
+        ([key,label,min,max,step,unit])=>`
+          <label class="field">
+            <span>${label}<small>${unit}</small></span>
+            <div>
+              <input
+                type="range"
+                aria-label="${id} ${label} 슬라이더"
+                data-w="${id}" data-k="${key}"
+                min="${min}" max="${max}" step="${step}">
+              <input
+                type="number"
+                aria-label="${id} ${label}"
+                data-w="${id}" data-k="${key}"
+                min="${min}" max="${max}" step="${step}">
+            </div>
+          </label>
+        `
+      ).join("");
+    }
+    sync();
+  }
+
+  function sync(){
+    document.querySelectorAll("[data-w]")
+      .forEach(e=>{
+        e.value=p[e.dataset.w][e.dataset.k];
+      });
+  }
+
+  function edit(e){
+    const el=e.target;
+    if(!el.dataset.w)return;
+
+    const row=config.find(z=>z[0]===el.dataset.k);
+    const value=Number(el.value);
+
+    if(
+      !Number.isFinite(value)||
+      el.value===""||
+      value<row[2]||
+      value>row[3]
+    ){
+      $("error").textContent="입력 범위를 확인해 주세요.";
+      return;
+    }
+
+    p[el.dataset.w][el.dataset.k]=value;
+
+    sync();
+    $("error").textContent="";
+    t=0;
+    last=0;
+    update();
+  }
+
+  for(const id of ["a","b"]){
+    $("inputs"+id).addEventListener("input",e=>{
+      if(e.target.type==="range")edit(e);
+    });
+
+    $("inputs"+id).addEventListener("change",e=>{
+      if(e.target.type==="number")edit(e);
+    });
+  }
+
+  function preset(kind){
+    p=clone(M.defaults);
+    $("front").checked=false;
+
+    if(kind==="amplitude")p.b.A=0.4;
+    if(kind==="lambda")p.b.lambda=2.4;
+    if(kind==="phase")p.b.phase=90;
+    if(kind==="speed")p.b.v=2;
+    if(kind==="meeting")$("front").checked=true;
+
+    t=0;
+    last=0;
+    playing=kind==="meeting";
+
+    $("error").textContent="";
+    sync();
+    update();
+  }
+
+  $("presets").addEventListener("click",e=>{
+    const b=e.target.closest("[data-preset]");
+    if(b)preset(b.dataset.preset);
+  });
+
+  const explanations={
+    standing:[
+      "정상파 조건 충족",
+      "진폭·파장·진동수가 같고 반대 방향으로 진행합니다. 마디는 움직이지 않고, 마디 사이의 부분이 제자리에서 진동합니다. 초기 위상과 기준 위치가 달라도 정상파가 가능하며 마디의 위치가 달라집니다."
+    ],
+    unequal:[
+      "진폭이 달라 완전한 정상파가 아님",
+      "파장과 진동수는 같지만 두 진폭이 다릅니다. 진동이 작은 위치에도 진폭 차이만큼의 진동이 남아 완전히 고정된 마디가 없습니다. 큰 파동이 우세한 진행 성분이 남습니다."
+    ],
+    fixed:[
+      "같은 진동수·서로 다른 파장의 특수한 간섭",
+      "진폭까지 같다면 고정된 상쇄점이 생길 수 있습니다. 하지만 같은 파장과 속력을 갖는 두 파동의 표준적인 정상파와는 구별해야 합니다. 같은 이상적인 줄에서는 이런 속력 차이를 독립적으로 지정할 수 없습니다."
+    ],
+    changing:[
+      "시간에 따라 간섭 무늬가 변함",
+      "두 진동수가 달라 상대적인 위상이 계속 달라집니다. 모든 시각에 고정된 마디를 갖는 정상파가 되지 않습니다. 진동수가 가까우면 한 위치에서 진폭이 천천히 커졌다 작아지는 맥놀이와 비슷한 변화를 관찰할 수 있습니다."
+    ],
+    single:[
+      "진행파 하나만 존재",
+      "진폭이 0인 파동은 없습니다. 두 파동의 정상파 대신 남은 진행파가 보입니다."
+    ]
+  };
+
+  function update(){
+    const front=$("front").checked;
+    const type=M.classify(p);
+    const info=explanations[type];
+
+    $("classification").textContent=info[0];
+    $("reason").textContent=info[1];
+
+    $("medium").hidden=
+      Math.abs(p.a.v-p.b.v)<1e-8;
+
+    $("clock").textContent=f(t)+" s";
+
+    $("time").max=Math.max(
+      20,Math.ceil(t/10)*10
+    );
+    $("time").value=t;
+
+    $("play").textContent=
+      playing?"Ⅱ 일시정지":"▶ 재생";
+
+    const lo=Math.max(
+      p.a.x0,p.b.x0-p.b.v*t
+    );
+    const hi=Math.min(
+      p.a.x0+p.a.v*t,p.b.x0
+    );
+
+    $("modeInfo").textContent=front
+      ?(
+        hi>lo+1e-8
+          ?`두 파동이 겹치는 구간: x=${f(lo)}~${f(hi)} m. 정상파 조건 충족 시 이 공통 구간에서 확인합니다.`
+          :p.a.x0>=p.b.x0
+            ?"두 발생 지점이 서로 등지고 있어, 공통으로 겹치는 길이의 구간이 생기지 않습니다."
+            :`아직 겹치는 구간이 없습니다. 첫 만남은 t=${f(
+              (p.b.x0-p.a.x0)/(p.a.v+p.b.v)
+            )} s입니다.`
+      )
+      :"전 구간 모드: 두 파동이 이미 관찰 구간 전체에 존재한다고 가정합니다. 발생·기준 위치는 공간 위상을 정하는 기준입니다.";
+
+    $("metrics").innerHTML=["a","b"]
+      .map((id,i)=>`
+        <div>
+          <b style="color:${colors[i]}">파동 ${i+1}</b>
+          <span>
+            f = v/λ =
+            ${f(p[id].v)}/${f(p[id].lambda)}
+            = ${f(p[id].v/p[id].lambda)} Hz
+          </span>
+          <span>
+            T = 1/f = ${f(p[id].lambda/p[id].v)} s
+          </span>
+        </div>
+      `).join("");
+
+    const v=M.value(p,selected,t,front);
+    const env=M.envelope(p,selected,t,front);
+
+    $("pointTitle").textContent=
+      `관찰 위치 x = ${f(selected)} m`;
+
+    $("pointValues").innerHTML=`
+      <span>파동 1 <b>${f(v.y1)} m</b></span>
+      <span>파동 2 <b>${f(v.y2)} m</b></span>
+      <span>합성 변위 <b>${f(v.sum)} m</b></span>
+      <span>포락선 높이 <b>${f(env)} m</b></span>
+    `;
+
+    $("nodeInfo").textContent=type==="standing"
+      ?`마디 간격 λ/2 = ${f(p.a.lambda/2)} m · 배의 최대 진폭 2A = ${f(2*p.a.A)} m. 빨간 점은 두 파동이 모두 도달한 마디입니다.`
+      :"빨간 마디 표시는 표준적인 정상파 조건을 충족할 때만 표시합니다. 한순간의 변위 0과 마디는 다릅니다.";
+
+    draw();
+    history();
+  }
+
+  function canvas(id,height){
+    const el=$(id);
+    const w=Math.max(
+      250,el.getBoundingClientRect().width
+    );
+    const d=Math.min(
+      window.devicePixelRatio||1,2
+    );
+
+    if(
+      el.width!==Math.round(w*d)||
+      el.height!==Math.round(height*d)
+    ){
+      el.width=Math.round(w*d);
+      el.height=Math.round(height*d);
+    }
+
+    const c=el.getContext("2d");
+
+    if(!c){
+      throw Error("브라우저에서 Canvas를 사용할 수 없습니다.");
+    }
+
+    c.setTransform(d,0,0,d,0,0);
+    c.clearRect(0,0,w,height);
+
+    return {c,w,h:height};
+  }
+
+  function line(c,points,color,width=2,dash=[]){
+    c.beginPath();
+    c.strokeStyle=color;
+    c.lineWidth=width;
+    c.setLineDash(dash);
+
+    points.forEach(([x,y],i)=>{
+      if(i)c.lineTo(x,y);
+      else c.moveTo(x,y);
+    });
+
+    c.stroke();
+    c.setLineDash([]);
+  }
+
+  function draw(){
+    const {c,w}=canvas("waves",630);
+    const left=48,right=w-18;
+    const width=right-left;
+    const front=$("front").checked;
+
+    const scale=65/Math.max(
+      1,p.a.A+p.b.A
+    );
+
+    const xp=x=>left+x/M.L*width;
+
+    for(let lane=0;lane<3;lane++){
+      const top=lane*210;
+      const cy=top+107;
+
+      c.fillStyle="#101c32";
+      c.fillRect(0,top,w,202);
+
+      c.font="13px system-ui";
+      c.fillStyle=colors[lane];
+
+      c.fillText(
+        [
+          "파동 1 →",
+          "← 파동 2",
+          "중첩 결과: y₁ + y₂"
+        ][lane],
+        15,top+24
+      );
+
+      c.font="11px system-ui";
+      c.fillStyle="#8da1be";
+
+      for(let x=0;x<=12;x+=2){
+        line(
+          c,
+          [[xp(x),top+40],[xp(x),top+179]],
+          "#223149",1
+        );
+
+        c.fillText(
+          String(x),xp(x)-3,top+196
+        );
+      }
+
+      line(
+        c,
+        [[left,cy],[right,cy]],
+        "#60718a",1
+      );
+
+      c.fillText("0",25,cy+4);
+      c.fillText("변위(m)",left+3,top+43);
+      c.fillText("x(m)",right-27,top+196);
+
+      let pts=[],up=[],down=[];
+
+      const count=Math.max(
+        360,Math.ceil(width)
+      );
+
+      for(let i=0;i<=count;i++){
+        const x=i/count*M.L;
+        const v=M.value(p,x,t,front);
+
+        const y=lane===0
+          ?v.y1
+          :lane===1?v.y2:v.sum;
+
+        pts.push([xp(x),cy-y*scale]);
+
+        if(lane===2&&$("envelope").checked){
+          const e=M.envelope(p,x,t,front);
+
+          up.push([xp(x),cy-e*scale]);
+          down.push([xp(x),cy+e*scale]);
+        }
+      }
+
+      if(up.length){
+        line(c,up,"#b99559",1,[5,5]);
+        line(c,down,"#b99559",1,[5,5]);
+      }
+
+      line(c,pts,colors[lane],2.5);
+
+      line(
+        c,
+        [
+          [xp(selected),top+36],
+          [xp(selected),top+181]
+        ],
+        "#f0f5fc",1,[3,4]
+      );
+
+      const vv=M.value(
+        p,selected,t,front
+      );
+
+      const yy=lane===0
+        ?vv.y1
+        :lane===1?vv.y2:vv.sum;
+
+      c.beginPath();
+      c.arc(
+        xp(selected),cy-yy*scale,
+        4,0,M.TAU
+      );
+      c.fillStyle="#fff";
+      c.fill();
+
+      if(lane<2){
+        const id=lane===0?"a":"b";
+        const dir=lane===0?1:-1;
+        const x=xp(p[id].x0);
+        const y=top+48;
+
+        c.fillStyle=colors[lane];
+        c.beginPath();
+        c.moveTo(x,y);
+        c.lineTo(x-5,y-8);
+        c.lineTo(x+5,y-8);
+        c.fill();
+
+        if(front){
+          const xf=
+            p[id].x0+dir*p[id].v*t;
+
+          if(xf>=0&&xf<=12){
+            line(
+              c,
+              [
+                [xp(xf),top+55],
+                [xp(xf),top+174]
+              ],
+              colors[lane],1,[4,4]
+            );
+          }
+        }
+      }
+
+      if(lane===2&&$("nodes").checked){
+        for(const x of M.nodes(p)){
+          if(
+            !M.active(p.a,1,x,t,front)||
+            !M.active(p.b,-1,x,t,front)
+          ){
+            continue;
+          }
+
+          c.beginPath();
+          c.arc(xp(x),cy,4,0,M.TAU);
+          c.fillStyle="#ff6e80";
+          c.fill();
+        }
+      }
+    }
+  }
+
+  function history(){
+    const {c,w}=canvas("history",170);
+
+    const left=45,right=w-18;
+    const start=Math.max(0,t-6);
+    const end=Math.max(1,t);
+    const span=end-start;
+
+    const amp=Math.max(
+      1,p.a.A+p.b.A
+    );
+    const scale=52/amp;
+    const cy=82;
+
+    const xp=time=>
+      left+(time-start)/span*(right-left);
+
+    line(
+      c,
+      [[left,20],[left,141]],
+      "#536882",1
+    );
+
+    line(
+      c,
+      [[left,cy],[right,cy]],
+      "#536882",1
+    );
+
+    c.font="11px system-ui";
+    c.fillStyle="#9aacc4";
+
+    c.fillText("변위(m)",5,14);
+    c.fillText(f(start)+" s",left,160);
+    c.fillText(f(end)+" s",right-42,160);
+
+    for(let k=0;k<3;k++){
+      const pts=[];
+
+      for(let i=0;i<=200;i++){
+        const ti=
+          start+(t-start)*i/200;
+
+        const v=M.value(
+          p,selected,ti,
+          $("front").checked
+        );
+
+        pts.push([
+          xp(ti),
+          cy-[v.y1,v.y2,v.sum][k]*scale
+        ]);
+      }
+
+      line(
+        c,pts,colors[k],
+        k===2?2.3:1.1
+      );
+    }
+  }
+
+  $("play").onclick=()=>{
+    playing=!playing;
+    last=0;
+    update();
+  };
+
+  $("reset").onclick=()=>{
+    playing=false;
+    t=0;
+    last=0;
+    update();
+  };
+
+  $("time").oninput=e=>{
+    playing=false;
+    t=Number(e.target.value);
+    last=0;
+    update();
+  };
+
+  $("front").onchange=()=>{
+    t=0;
+    last=0;
+    update();
+  };
+
+  $("envelope").onchange=update;
+  $("nodes").onchange=update;
+
+  $("point").oninput=e=>{
+    selected=Number(e.target.value);
+    update();
+  };
+
+  function pick(e){
+    const box=$("waves")
+      .getBoundingClientRect();
+
+    const width=box.width-66;
+
+    selected=Math.max(
+      0,
+      Math.min(
+        12,
+        (e.clientX-box.left-48)/width*12
+      )
+    );
+
+    $("point").value=selected;
+    update();
+  }
+
+  $("waves").addEventListener(
+    "pointerdown",e=>{
+      pick(e);
+      $("waves").setPointerCapture(e.pointerId);
+    }
+  );
+
+  $("waves").addEventListener(
+    "pointermove",e=>{
+      if(
+        $("waves").hasPointerCapture(
+          e.pointerId
+        )
+      ){
+        pick(e);
+      }
+    }
+  );
+
+  window.addEventListener("resize",update);
+
+  document.addEventListener(
+    "visibilitychange",()=>{
+      if(document.hidden){
+        playing=false;
+        last=0;
+        update();
+      }
+    }
+  );
+
+  function runTests(){
+    const rs=M.tests();
+
+    $("testSummary").textContent=
+      `${rs.filter(r=>r.ok).length}/${rs.length} 통과`;
+
+    $("testList").textContent=rs.map(r=>
+      (r.ok?"✓ ":"✕ ")+r.name+
+      (r.error?" "+r.error:"")
+    ).join("\n");
+  }
+
+  $("test").onclick=runTests;
+
+  function tick(now){
+    if(playing){
+      if(last){
+        t+=
+          Math.min(
+            (now-last)/1000,0.05
+          )*Number($("speed").value);
+
+        update();
+      }
+
+      last=now;
+    }else{
+      last=0;
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  controls();
+  update();
+  runTests();
+  requestAnimationFrame(tick);
+
+  window.StandingWaveLab={
+    getState:()=>({
+      parameters:clone(p),
+      time:t,
+      front:$("front").checked,
+      selectedX:selected
+    }),
+    model:M
+  };
+}
+
+window.addEventListener("error",e=>{
+  const box=document.getElementById("error");
+  if(box){
+    box.textContent="실행 오류: "+e.message;
+  }
+});
+
+bootWaves();
+</script>
+</body>
+</html>
